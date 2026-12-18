@@ -1,0 +1,54 @@
+groups:
+  - name: application_and_container_alerts
+    rules:
+      - alert: FlaskAppDown
+        expr: up{job="flask-app"} == 0 or app_status_up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Flask application is down"
+          description: "The monitored Flask application (job={{ $labels.job }}) has been unreachable or unhealthy for more than 30 seconds."
+
+      - alert: HighContainerCPUUsage
+        expr: sum by (name) (rate(container_cpu_usage_seconds_total{name!=""}[2m])) * 100 > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High container CPU usage detected ({{ $labels.name }})"
+          description: "Container {{ $labels.name }} CPU usage has exceeded 80% for more than 1 minute (current value: {{ printf \"%.2f\" $value }}%)."
+
+      - alert: HighContainerMemoryUsage
+        expr: |
+          (
+            (container_memory_working_set_bytes{name!=""} / (container_spec_memory_limit_bytes{name!=""} > 0)) * 100 > 80
+          )
+          or
+          (
+            container_memory_working_set_bytes{name!=""} > 536870912
+          )
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High container memory usage detected ({{ $labels.name }})"
+          description: "Container {{ $labels.name }} memory usage is high (current working set or limit ratio threshold exceeded)."
+
+      - alert: HighApplicationLatency
+        expr: histogram_quantile(0.95, sum by (le, endpoint) (rate(app_request_duration_seconds_bucket[2m]))) > 0.5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "High application response latency on {{ $labels.endpoint }}"
+          description: "95th percentile response time on {{ $labels.endpoint }} exceeded 0.5s for 30s (current: {{ printf \"%.2f\" $value }}s)."
+
+      - alert: HighApplicationErrorRate
+        expr: increase(app_errors_total[2m]) >= 3
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application error spike detected on {{ $labels.endpoint }}"
+          description: "The Flask application recorded {{ printf \"%.0f\" $value }} errors on {{ $labels.endpoint }} in the last 2 minutes."
