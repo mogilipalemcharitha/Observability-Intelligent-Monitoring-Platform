@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Observability &amp; Intelligent Monitoring Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 12h4l3-8 4 16 3-8h4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">ObsPlatform</div>
+            <div class="brand-subtitle">DevOps Monitoring</div>
+          </div>
+        </div>
+        <button class="icon-btn mobile-close" id="sidebarCloseBtn" aria-label="Close sidebar">&times;</button>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Monitoring</div>
+        <nav class="nav-list">
+          <button class="nav-item active" data-section="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+              <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+              <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+            </svg>
+            <span>Overview</span>
+          </button>
+          <button class="nav-item" data-section="containers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Docker Containers</span>
+          </button>
+          <button class="nav-item" data-section="health">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+            </svg>
+            <span>Application Health</span>
+          </button>
+          <button class="nav-item" data-section="alerts">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+            <span>Alerts</span>
+            <span class="nav-badge hidden" id="alertsBadge">0</span>
+          </button>
+          <button class="nav-item" data-section="cicd">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12 3v6M12 15v6M3 12h6M15 12h6"></path>
+            </svg>
+            <span>GitHub Actions CI/CD</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-group-label">Observability Tools</div>
+        <div class="nav-list">
+          <a class="nav-link" id="linkGrafanaSidebar" href="#" target="_blank" rel="noopener noreferrer">
+            <span>Grafana Dashboards</span>
+            <span class="external-tag">:3000</span>
+          </a>
+          <a class="nav-link" id="linkPrometheusSidebar" href="#" target="_blank" rel="noopener noreferrer">
+            <span>Prometheus UI</span>
+            <span class="external-tag">:9090</span>
+          </a>
+          <a class="nav-link" id="linkAlertmanagerSidebar" href="#" target="_blank" rel="noopener noreferrer">
+            <span>Alertmanager UI</span>
+            <span class="external-tag">:9093</span>
+          </a>
+          <a class="nav-link" id="linkCadvisorSidebar" href="#" target="_blank" rel="noopener noreferrer">
+            <span>cAdvisor UI</span>
+            <span class="external-tag">:8080</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="service-pill">
+          <span class="dot dot-green"></span>
+          <span>{{ service_name }}</span>
+        </div>
+        <div class="muted small">Flask API &bull; Live PromQL</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="workspace">
+      <!-- Top Navigation Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-open" id="sidebarOpenBtn" aria-label="Open sidebar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Platform Overview</h1>
+            <div class="page-subtitle" id="lastUpdatedText">Connecting to Prometheus...</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div class="status-chip" id="prometheusStatusChip">
+            <span class="dot dot-amber"></span>
+            <span>Prometheus: Checking</span>
+          </div>
+
+          <label class="select-wrap" aria-label="Chart time range">
+            <select id="timeRangeSelect">
+              <option value="15" selected>Last 15m</option>
+              <option value="30">Last 30m</option>
+              <option value="60">Last 1h</option>
+            </select>
+          </label>
+
+          <button class="btn btn-secondary" id="autoRefreshBtn" title="Toggle 10-second auto-refresh">
+            Auto: ON
+          </button>
+
+          <button class="btn btn-secondary" id="refreshNowBtn">
+            <span class="spinner hidden" id="refreshSpinner"></span>
+            <span>Refresh</span>
+          </button>
+
+          <a class="btn btn-primary" id="openGrafanaBtn" href="#" target="_blank" rel="noopener noreferrer">
+            Open Grafana
+          </a>
+        </div>
+      </header>
+
+      <!-- Global Alert/Error Banner -->
+      <div class="banner-container" id="globalBannerArea"></div>
+
+      <!-- Main Section Content -->
+      <main class="main-content">
+        <!-- SECTION: OVERVIEW -->
+        <section class="section active" id="section-overview">
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">Application Health</div>
+              <div class="kpi-value" id="kpiAppHealth">Loading...</div>
+              <div class="kpi-sub" id="kpiAppUptime">Service: {{ service_name }}</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Container CPU Usage</div>
+              <div class="kpi-value" id="kpiCpuUsage">&mdash;</div>
+              <div class="kpi-sub" id="kpiCpuSub">Total across monitored containers</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Container Memory Usage</div>
+              <div class="kpi-value" id="kpiMemoryUsage">&mdash;</div>
+              <div class="kpi-sub" id="kpiMemorySub">Active working set (MiB)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Docker Containers</div>
+              <div class="kpi-value" id="kpiContainerCount">&mdash;</div>
+              <div class="kpi-sub" id="kpiContainerSub">Discovered via cAdvisor</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Network I/O</div>
+              <div class="kpi-value" id="kpiNetworkIo">&mdash;</div>
+              <div class="kpi-sub" id="kpiNetworkSub">RX / TX KB/s</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">App Traffic &amp; p95 Latency</div>
+              <div class="kpi-value" id="kpiTraffic">&mdash;</div>
+              <div class="kpi-sub" id="kpiErrorsSub">Errors: &mdash;</div>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">CPU Utilization (%)</h2>
+                  <p class="panel-desc">Per-container CPU rate from Prometheus &amp; cAdvisor</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chartCpu"></canvas>
+                <div class="chart-overlay hidden" id="chartCpuOverlay"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Memory Usage (MiB)</h2>
+                  <p class="panel-desc">Container working set memory from Prometheus &amp; cAdvisor</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chartMemory"></canvas>
+                <div class="chart-overlay hidden" id="chartMemoryOverlay"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Network Throughput (KB/s)</h2>
+                  <p class="panel-desc">Aggregate container network receive &amp; transmit rates</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chartNetwork"></canvas>
+                <div class="chart-overlay hidden" id="chartNetworkOverlay"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Application Request Rate &amp; Latency</h2>
+                  <p class="panel-desc">Flask req/s and p95 latency (ms) from /metrics</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chartAppPerf"></canvas>
+                <div class="chart-overlay hidden" id="chartAppPerfOverlay"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: DOCKER CONTAINERS -->
+        <section class="section" id="section-containers">
+          <div class="panel">
+            <div class="panel-header wrap-header">
+              <div>
+                <h2 class="panel-title">Docker Containers &amp; Runtime Resources</h2>
+                <p class="panel-desc">Per-container metrics from cAdvisor when available, or aggregate /docker cgroup metrics on containerd hosts</p>
+              </div>
+              <div class="chip-group">
+                <div class="status-chip" id="containersModeChip">
+                  <span class="dot dot-amber"></span>
+                  <span>Scope: Checking</span>
+                </div>
+                <div class="status-chip" id="cadvisorStatusChip">
+                  <span class="dot dot-amber"></span>
+                  <span>cAdvisor: Checking</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="aggregate-strip hidden" id="aggregateRuntimeCard">
+              <div class="aggregate-strip-head">
+                <strong>Aggregate Docker Runtime (<code>/docker</code> cgroup)</strong>
+                <span class="badge badge-amber">Aggregate Metrics</span>
+              </div>
+              <div class="aggregate-metrics-grid">
+                <div><span class="muted small">Aggregate CPU</span><div class="agg-val" id="aggCpuVal">&mdash;</div></div>
+                <div><span class="muted small">Aggregate Memory</span><div class="agg-val" id="aggMemVal">&mdash;</div></div>
+                <div><span class="muted small">Host/Bridge RX</span><div class="agg-val" id="aggRxVal">&mdash;</div></div>
+                <div><span class="muted small">Host/Bridge TX</span><div class="agg-val" id="aggTxVal">&mdash;</div></div>
+              </div>
+            </div>
+
+            <div id="containersNotice"></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Container</th>
+                    <th>Status</th>
+                    <th>Metric Scope</th>
+                    <th>CPU %</th>
+                    <th>Memory (MiB)</th>
+                    <th>Network RX</th>
+                    <th>Network TX</th>
+                    <th>Uptime</th>
+                  </tr>
+                </thead>
+                <tbody id="containersTableBody">
+                  <tr><td colspan="8" class="empty-cell">Loading container metrics...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel mt-16">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Prometheus Scrape Target Health</h2>
+                <p class="panel-desc">Live target health reported by Prometheus for monitored containers and services</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Job</th>
+                    <th>Instance</th>
+                    <th>Health</th>
+                    <th>Scrape URL</th>
+                    <th>Duration</th>
+                    <th>Error</th>
+                  </tr>
+                </thead>
+                <tbody id="containersTargetsBody">
+                  <tr><td colspan="6" class="empty-cell">Loading Prometheus scrape targets...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: APPLICATION HEALTH -->
+        <section class="section" id="section-health">
+          <div class="split-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Flask Service Status &amp; Interactive Probes</h2>
+                  <p class="panel-desc">Real-time health check and live traffic testing endpoints</p>
+                </div>
+                <span class="badge badge-green" id="localServiceBadge">HEALTHY</span>
+              </div>
+              <div class="detail-list" id="localServiceDetails">
+                <div class="detail-row"><span>Service Name</span><strong>{{ service_name }}</strong></div>
+                <div class="detail-row"><span>Uptime</span><strong id="healthUptimeVal">{{ uptime_seconds }}s</strong></div>
+                <div class="detail-row"><span>Endpoints</span><span><a href="/health" target="_blank">/health</a> &bull; <a href="/metrics" target="_blank">/metrics</a> &bull; <a href="/api/status" target="_blank">/api/status</a></span></div>
+              </div>
+              <div class="probe-actions">
+                <button class="btn btn-secondary" data-probe="/health">Ping /health</button>
+                <button class="btn btn-secondary" data-probe="/slow?delay=0.6">Test Slow Request (0.6s)</button>
+                <button class="btn btn-danger-outline" data-probe="/simulate-error">Simulate 500 Error</button>
+              </div>
+              <pre class="probe-output hidden" id="probeOutput"></pre>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Prometheus Scrape Targets</h2>
+                  <p class="panel-desc">Active scrape jobs configured in monitoring/prometheus.yml</p>
+                </div>
+              </div>
+              <div id="targetsNotice"></div>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Job</th>
+                      <th>Instance</th>
+                      <th>Health</th>
+                      <th>Duration</th>
+                      <th>Error</th>
+                    </tr>
+                  </thead>
+                  <tbody id="targetsTableBody">
+                    <tr><td colspan="5" class="empty-cell">Loading scrape targets...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel mt-16">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Endpoint Request &amp; Latency Breakdown</h2>
+                <p class="panel-desc">Cumulative HTTP counts and average latency per Flask route</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Endpoint</th>
+                    <th>HTTP Status</th>
+                    <th>Total Requests</th>
+                    <th>Avg Latency (5m)</th>
+                  </tr>
+                </thead>
+                <tbody id="endpointsTableBody">
+                  <tr><td colspan="4" class="empty-cell">Loading endpoint metrics...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: ALERTS -->
+        <section class="section" id="section-alerts">
+          <div class="split-grid">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Active Alertmanager Alerts</h2>
+                  <p class="panel-desc">Currently firing or suppressed alerts in Alertmanager</p>
+                </div>
+                <div class="status-chip" id="alertmanagerStatusChip">
+                  <span class="dot dot-amber"></span>
+                  <span>Alertmanager: Checking</span>
+                </div>
+              </div>
+              <div id="activeAlertsNotice"></div>
+              <div id="activeAlertsList" class="stack-list">
+                <div class="empty-box">Loading active alerts...</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Recent Local Webhook Notifications</h2>
+                  <p class="panel-desc">Alerts delivered by Alertmanager to /alerts/webhook</p>
+                </div>
+              </div>
+              <div id="webhookAlertsList" class="stack-list">
+                <div class="empty-box">Loading webhook history...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel mt-16">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Prometheus Alert Rules</h2>
+                <p class="panel-desc">Live evaluation states from monitoring/alert-rules.yml</p>
+              </div>
+            </div>
+            <div id="rulesNotice"></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Alert Rule</th>
+                    <th>Severity</th>
+                    <th>State</th>
+                    <th>Summary</th>
+                    <th>Active</th>
+                  </tr>
+                </thead>
+                <tbody id="alertRulesTableBody">
+                  <tr><td colspan="5" class="empty-cell">Loading alert rules...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: GITHUB ACTIONS CI/CD -->
+        <section class="section" id="section-cicd">
+          <div class="panel">
+            <div class="panel-header wrap-header">
+              <div>
+                <h2 class="panel-title">GitHub Actions CI/CD Status</h2>
+                <p class="panel-desc">Fetches real workflow runs from the GitHub REST API (no mock runs)</p>
+              </div>
+              <form class="repo-form" id="cicdRepoForm">
+                <input
+                  type="text"
+                  id="cicdRepoInput"
+                  placeholder="owner/repository"
+                  aria-label="GitHub repository slug"
+                />
+                <button type="submit" class="btn btn-primary">Load Runs</button>
+              </form>
+            </div>
+            <div id="cicdNotice"></div>
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Workflow</th>
+                    <th>Status / Result</th>
+                    <th>Branch</th>
+                    <th>Commit</th>
+                    <th>Triggered By</th>
+                    <th>Created</th>
+                    <th>Link</th>
+                  </tr>
+                </thead>
+                <tbody id="cicdTableBody">
+                  <tr><td colspan="7" class="empty-cell">Checking CI/CD configuration...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
